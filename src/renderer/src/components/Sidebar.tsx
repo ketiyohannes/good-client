@@ -1,4 +1,4 @@
-import { Check, CheckCheck, Monitor, Moon, PenLine, Plus, RefreshCw, Settings as SettingsIcon, SlidersHorizontal, Sparkles, Sun } from 'lucide-react'
+import { ArrowDownToLine, Check, CheckCheck, Monitor, Moon, PenLine, Plus, RefreshCw, RotateCw, Settings as SettingsIcon, SlidersHorizontal, Sparkles, Sun } from 'lucide-react'
 import { useState } from 'react'
 import { SYSTEM_VIEWS, type Settings } from '@shared/types'
 import { call, isMac } from '../lib/api'
@@ -70,6 +70,7 @@ export function Sidebar() {
   const markAllRead = useApp((state) => state.markAllRead)
   const syncing = useApp((state) => Object.values(state.syncing).some(Boolean))
   const agent = useApp((state) => state.agent)
+  const update = useApp((state) => state.update)
   const compose = useApp((state) => state.compose)
   const setOverlay = useApp((state) => state.setOverlay)
   const toggleAssistant = useApp((state) => state.toggleAssistant)
@@ -168,6 +169,44 @@ export function Sidebar() {
       </nav>
 
       <div className="shrink-0 border-t border-line p-2">
+        {update && (update.phase === 'available' || update.phase === 'downloading' || update.phase === 'downloaded' || update.phase === 'installing') && (
+          <button
+            onClick={() => {
+              if (update.phase === 'available') {
+                if (update.canAutoInstall && update.assetName) void call('update.download')
+                else if (update.releaseUrl) void call('shell.openExternal', update.releaseUrl)
+                else setOverlay('settings', 'general')
+              } else if (update.phase === 'downloaded') {
+                void call('update.install')
+              }
+            }}
+            disabled={update.phase === 'downloading' || update.phase === 'installing'}
+            className={`mb-1.5 flex w-full flex-col gap-1 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors ${
+              update.phase === 'downloaded'
+                ? 'bg-accent font-semibold text-accent-ink hover:brightness-105'
+                : 'border border-line bg-panel text-text hover:bg-hover'
+            }`}
+          >
+            <span className="flex items-center gap-1.5">
+              {update.phase === 'downloaded' || update.phase === 'installing' ? (
+                <RotateCw size={13} className={update.phase === 'installing' ? 'animate-spin shrink-0' : 'shrink-0'} />
+              ) : (
+                <ArrowDownToLine size={13} className="shrink-0 text-accent-text" />
+              )}
+              <span className="truncate">
+                {update.phase === 'available' && `Update v${update.latestVersion} available`}
+                {update.phase === 'downloading' && `Downloading v${update.latestVersion}${update.progress !== null ? ` · ${update.progress}%` : '…'}`}
+                {update.phase === 'downloaded' && `Restart to install v${update.latestVersion}`}
+                {update.phase === 'installing' && `Installing v${update.latestVersion}…`}
+              </span>
+            </span>
+            {update.phase === 'downloading' && update.progress !== null && (
+              <span className="block h-1 w-full overflow-hidden rounded-full bg-line">
+                <span className="block h-full bg-accent transition-all" style={{ width: `${update.progress}%` }} />
+              </span>
+            )}
+          </button>
+        )}
         {failing.length > 0 && (
           <button onClick={() => setOverlay('settings', 'accounts')} className="mb-1 w-full rounded-md bg-bad/10 px-2 py-1.5 text-left text-sm text-bad">
             {failing.length === 1 ? `${failing[0]!.email} is not syncing` : `${failing.length} accounts are not syncing`}

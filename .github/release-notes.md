@@ -1,17 +1,17 @@
-## Good Client v0.1.0
+## Good Client v0.2.0
 
-A developer-focused desktop email client with unified accounts, customizable content filters, and AI assistance powered by your existing subscriptions or API keys.
+### What's New
+- **In-App Updates:** Good Client now automatically checks GitHub Releases for new versions, downloads updates with a live progress bar, and installs + relaunches the app seamlessly in one click from the sidebar banner, **Good Client → Check for Updates…**, **Settings → General**, or the Command Palette (`⌘K`).
 
-### Highlights
-- **Unified multi-account inbox** with Google & Microsoft OAuth 2.0 (PKCE) and standard IMAP/SMTP
-- **Customizable content filters & shipped profiles** (Developer, Bulk & automated, Everyday) with PR/CI/issue entity grouping
-- **Account filter bar & instant hover tooltips** on colored account markers
-- **Global email search** (`/` or `⌘⇧F`) supporting `from:`, `to:`, `subject:`, `account:`, `in:`, `has:attachment`, `is:unread`, and `is:starred`
-- **Right-click context menus** across threads, sidebar views, drafts, and messages — including **Mark all as read**, copy actions, snooze, and move
-- **Top-toolbar Markdown composer** with undo-send, send-later scheduling, draft history, and inline AI drafting
-- **Existing AI subscriptions + model picker** — Antigravity, Claude Code (Agent SDK), Codex App Server, Cursor, and OpenCode, plus keychain-encrypted **API keys** (Anthropic, OpenAI, Google Gemini, OpenRouter / custom OpenAI-compatible) as an alternative
-- **Follows device theme** automatically (macOS Light & Dark mode) with quick override controls
+### Included Features
+- Unified multi-account inbox (Google & Microsoft OAuth 2.0 + IMAP/SMTP) with customizable content filters & shipped profiles
+- Account filter bar with instant hover tooltips on colored account dots
+- Global email search (`/` or `⌘⇧F`) with operators (`from:`, `to:`, `subject:`, `account:`, `in:`, `has:attachment`, `is:unread`, `is:starred`)
+- Right-click context menus across threads, sidebar views, drafts, and messages (including **Mark all as read** and copy actions)
+- Top-toolbar Markdown composer with undo-send, send-later scheduling, draft history, and inline AI drafting
+- Local AI subscriptions (**Antigravity**, **Claude Code**, **Codex App Server**, **Cursor**, **OpenCode**) with model picker + keychain-encrypted **API keys** as an alternative
+- Automatic macOS Light / Dark device appearance sync
 
 ### macOS Installation (Apple Silicon)
-1. Download **Good-Client-0.1.0-arm64.dmg**, open it, and drag **Good Client** to **Applications**.
-2. Because this release is unsigned (ad-hoc), on first launch right-click **Good Client.app → Open** (or run `xattr -cr /Applications/Good\ Client.app`).
+1. Download **Good-Client-0.2.0-arm64.dmg**, open it, and drag **Good Client** to **Applications** (or update directly inside the app once installed).
+2. Because this release is ad-hoc signed, on first manual install right-click **Good Client.app → Open** (or run `xattr -cr /Applications/Good\ Client.app`).

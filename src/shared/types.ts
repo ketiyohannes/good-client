@@ -368,6 +368,23 @@ export interface SyncStatus {
   error: string | null
 }
 
+export type UpdatePhase = 'idle' | 'checking' | 'available' | 'downloading' | 'downloaded' | 'installing' | 'up_to_date' | 'error'
+
+export interface UpdateStatus {
+  phase: UpdatePhase
+  currentVersion: string
+  latestVersion: string | null
+  releaseNotes: string | null
+  releaseUrl: string | null
+  assetName: string | null
+  /** 0..100 while downloading, null otherwise. */
+  progress: number | null
+  /** True when in-app automatic replacement and relaunch is supported for this install. */
+  canAutoInstall: boolean
+  error: string | null
+  checkedAt: number | null
+}
+
 /** Events pushed from the main process to the renderer. */
 export interface AppEvents {
   'mail:changed': undefined
@@ -377,6 +394,7 @@ export interface AppEvents {
   'filters:changed': undefined
   'ai:changed': AgentStatus
   'theme:system': { dark: boolean }
+  'update:status': UpdateStatus
   'sync:status': SyncStatus
   'ai:delta': { requestId: string; delta: string }
   'toast': { message: string; tone: 'info' | 'error' }
@@ -436,6 +454,11 @@ export interface ApiMap {
   'ai.cancel': (requestId: string) => void
 
   'shell.openExternal': (url: string) => void
+
+  'update.status': () => UpdateStatus
+  'update.check': () => UpdateStatus
+  'update.download': () => UpdateStatus
+  'update.install': () => void
 }
 
 export type ApiChannel = keyof ApiMap

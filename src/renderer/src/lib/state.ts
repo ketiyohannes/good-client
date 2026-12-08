@@ -12,6 +12,7 @@ import {
   type Settings,
   type ThreadAction,
   type ThreadSummary,
+  type UpdateStatus,
   type ViewCounts,
   type ViewId
 } from '@shared/types'
@@ -48,6 +49,7 @@ interface AppState {
   settings: Settings
   counts: ViewCounts
   agent: AgentStatus | null
+  update: UpdateStatus | null
   syncing: Record<string, boolean>
 
   view: ViewRef
@@ -144,6 +146,7 @@ export const useApp = create<AppState>((set, get) => {
     settings: DEFAULT_SETTINGS,
     counts: {},
     agent: null,
+    update: null,
     syncing: {},
     view: { id: INBOX_ID },
     accountFilter: null,
@@ -170,6 +173,7 @@ export const useApp = create<AppState>((set, get) => {
       await Promise.all([refreshThreads(), refreshCounts(), refreshDrafts()])
       set({ ready: true })
       void call('ai.status').then((agent) => set({ agent }))
+      void call('update.status').then((update) => set({ update }))
 
       onEvent('mail:changed', () => void Promise.all([refreshThreads(), refreshCounts()]))
       onEvent('drafts:changed', () => void Promise.all([refreshDrafts(), refreshCounts()]))
@@ -184,6 +188,7 @@ export const useApp = create<AppState>((set, get) => {
         })
       })
       onEvent('ai:changed', (agent) => set({ agent }))
+      onEvent('update:status', (update) => set({ update }))
       onEvent('theme:system', ({ dark }) => {
         set({ systemDark: dark })
         if (get().settings.theme === 'system') applyTheme('system', dark)

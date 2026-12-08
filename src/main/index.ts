@@ -10,6 +10,7 @@ import { openDatabase } from './db/database'
 import { Store } from './db/store'
 import { FilterService } from './filters/service'
 import { MailService } from './mail/service'
+import { UpdaterService } from './updater'
 
 // Lets a second profile (or a test run) keep its data apart from the default one.
 if (process.env.GOOD_CLIENT_DATA_DIR) app.setPath('userData', process.env.GOOD_CLIENT_DATA_DIR)
@@ -42,7 +43,7 @@ function applyNativeTheme(theme: Settings['theme']): void {
   emit('theme:system', { dark: nativeTheme.shouldUseDarkColors })
 }
 
-function buildAppMenu(onSyncAll: () => void): void {
+function buildAppMenu(onSyncAll: () => void, onCheckUpdates: () => void): void {
   const isMac = process.platform === 'darwin'
   const template: MenuItemConstructorOptions[] = [
     ...(isMac
@@ -51,6 +52,7 @@ function buildAppMenu(onSyncAll: () => void): void {
             label: app.name,
             submenu: [
               { role: 'about' as const },
+              { label: 'Check for Updates…', click: () => onCheckUpdates() },
               { type: 'separator' as const },
               { role: 'services' as const },
               { type: 'separator' as const },
@@ -206,6 +208,14 @@ async function main(): Promise<void> {
     onRulesChanged: () => emit('rules:changed', undefined),
     onAiChanged: (status) => emit('ai:changed', status)
   })
+  const updater = new UpdaterService({
+    currentVersion: app.getVersion(),
+    isPackaged: app.isPackaged,
+    execPath: process.execPath,
+    onStatus: (status) => emit('update:status', status),
+    openExternal,
+    quitApp: () => app.quit()
+  })
 
   const automation = new AutomationEngine(store, {
     archive: (threadKey) => void mail.act([threadKey], { type: 'archive' }),
@@ -295,7 +305,12 @@ async function main(): Promise<void> {
     'ai.run': (request) => agent.run(request, (delta) => emit('ai:delta', { requestId: request.requestId, delta })),
     'ai.cancel': (requestId) => agent.cancel(requestId),
 
-    'shell.openExternal': (url) => openExternal(url)
+    'shell.openExternal': (url) => openExternal(url),
+
+    'update.status': () => updater.status(),
+    'update.check': () => updater.check(),
+    'update.download': () => updater.download(),
+    'update.install': () => updater.install()
   })
 
   const initialTheme = store.getSettings().theme
@@ -308,10 +323,24 @@ async function main(): Promise<void> {
     const current = store.getSettings().theme
     if (current === 'system') applyNativeTheme('system')
   })
-  buildAppMenu(() => void mail.syncAll())
+  buildAppMenu(
+    () => void mail.syncAll(),
+    () => {
+      void updater.check().then((status) => {
+        if (status.phase === 'up_to_date') {
+          emit('toast', { message: `Good Client v${status.currentVersion} is up to date.`, tone: 'info' })
+        } else if (status.phase === 'available') {
+          emit('toast', { message: `Update v${status.latestVersion} is available.`, tone: 'info' })
+        } else if (status.phase === 'error' && status.error) {
+          emit('toast', { message: `Update check failed: ${status.error}`, tone: 'error' })
+        }
+      })
+    }
+  )
 
   const window = createWindow(initialTheme)
   mail.start()
+  updater.start()
 
   // Development aid: optionally run a script in the window, write a screenshot, then exit.
   const capturePath = process.env.GOOD_CLIENT_CAPTURE
@@ -338,6 +367,7 @@ async function main(): Promise<void> {
     if (process.platform !== 'darwin') app.quit()
   })
   app.on('before-quit', () => {
+    updater.stop()
     tools.stop()
     void mail.stop()
   })

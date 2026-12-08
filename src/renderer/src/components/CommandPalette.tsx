@@ -20,6 +20,7 @@ export function CommandPalette() {
   const theme = useApp((state) => state.settings.theme)
   const accounts = useApp((state) => state.accounts)
   const accountFilter = useApp((state) => state.accountFilter)
+  const update = useApp((state) => state.update)
   const filters = useApp((state) => state.filters)
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
@@ -82,10 +83,13 @@ export function CommandPalette() {
       { label: 'Filters and profiles', group: 'App', run: () => app.setOverlay('settings', 'filters') },
       { label: 'Automation rules', group: 'App', run: () => app.setOverlay('settings', 'automation') },
       { label: 'AI providers & models', group: 'App', run: () => app.setOverlay('settings', 'ai') },
+      ...(update?.phase === 'downloaded'
+        ? [{ label: `Restart to install update v${update.latestVersion}`, group: 'App', run: () => void call('update.install') }]
+        : [{ label: 'Check for updates', group: 'App', run: () => void call('update.check').then((s) => app.toast(s.phase === 'available' ? `Update v${s.latestVersion} is available.` : s.phase === 'up_to_date' ? `Good Client v${s.currentVersion} is up to date.` : s.error ?? 'Checked for updates.')) }]),
       { label: 'Settings', group: 'App', hint: '⌘,', run: () => app.setOverlay('settings', 'general') },
       { label: 'Keyboard shortcuts', group: 'App', hint: '?', run: () => app.setOverlay('shortcuts') }
     ]
-  }, [hasThread, grouping, theme, accounts, accountFilter, filters])
+  }, [hasThread, grouping, theme, accounts, accountFilter, update, filters])
 
   const results = useMemo(() => {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean)

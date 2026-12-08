@@ -1,0 +1,37 @@
+appId: com.ketiyohannes.good-client
+productName: Good Client
+copyright: Copyright © 2026 Keti Yohannes
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**/*
+  - build/icon.png
+  - package.json
+asarUnpack:
+  - '**/*.node'
+mac:
+  category: public.app-category.productivity
+  icon: build/icon.icns
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  identity: null
+  artifactName: Good-Client-${version}-${arch}.${ext}
+  target:
+    - target: dmg
+      arch:
+        - arm64
+    - target: zip
+      arch:
+        - arm64
+dmg:
+  title: Good Client
+linux:
+  icon: build/icon.png
+  category: Network;Email
+  target:
+    - AppImage
+win:
+  icon: build/icon.png
+  target:
+    - nsis

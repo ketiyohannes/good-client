@@ -1,0 +1,257 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --font-sans: 'Schibsted Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Commit Mono', ui-monospace, 'SF Mono', monospace;
+
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-text: var(--accent-text);
+  --color-ok: var(--ok);
+  --color-bad: var(--bad);
+  --color-warn: var(--warn);
+  --color-merged: var(--merged);
+  --color-info: var(--info);
+  /* Works as a hover or selected tint on any surface. */
+  --color-hover: var(--hover);
+  --color-backdrop: var(--backdrop);
+
+  /* One type scale for the whole app. Components never use arbitrary font sizes. */
+  --text-2xs: 10.5px; /* uppercase labels, key hints, badges */
+  --text-2xs--line-height: 1.4;
+  --text-xs: 11.5px; /* monospace metadata: times, counts, addresses */
+  --text-xs--line-height: 1.4;
+  --text-sm: 12.5px; /* secondary text, hints, compact controls */
+  --text-sm--line-height: 1.45;
+  --text-base: 13.5px; /* interface default */
+  --text-base--line-height: 1.45;
+  --text-md: 14.5px; /* reading and writing mail */
+  --text-md--line-height: 1.6;
+  --text-lg: 16px; /* panel and dialog titles */
+  --text-lg--line-height: 1.3;
+  --text-xl: 20px; /* thread subject */
+  --text-xl--line-height: 1.3;
+  --text-2xl: 30px; /* welcome headline */
+  --text-2xl--line-height: 1.1;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #121110;
+  --panel: #181715;
+  --raised: #1f1e1b;
+  --line: #2a2824;
+  --text: #ece8df;
+  --muted: #9b958a;
+  --faint: #6a655c;
+  --hover: color-mix(in srgb, #ece8df 8%, transparent);
+  --backdrop: rgba(0, 0, 0, 0.55);
+  --elevation: 0 20px 44px rgba(0, 0, 0, 0.45);
+  --elevation-sm: 0 12px 28px rgba(0, 0, 0, 0.36);
+  --accent: #d4f551;
+  --accent-ink: #171a06;
+  --accent-text: #d4f551;
+  --ok: #7ddc8a;
+  --bad: #ff7a6b;
+  --warn: #f2c14e;
+  --merged: #b7a1ff;
+  --info: #7cc4ff;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f7f6f2;
+  --panel: #efede7;
+  --raised: #ffffff;
+  --line: #dfdcd3;
+  --text: #191815;
+  --muted: #5c574e;
+  --faint: #868075;
+  --hover: color-mix(in srgb, #191815 6%, transparent);
+  --backdrop: rgba(25, 24, 21, 0.28);
+  --elevation: 0 20px 44px rgba(25, 24, 21, 0.14), 0 2px 8px rgba(25, 24, 21, 0.06);
+  --elevation-sm: 0 10px 24px rgba(25, 24, 21, 0.1), 0 1px 4px rgba(25, 24, 21, 0.05);
+  --accent: #3d6b00;
+  --accent-ink: #ffffff;
+  --accent-text: #355e00;
+  --ok: #1b7f37;
+  --bad: #c53024;
+  --warn: #946200;
+  --merged: #6344c6;
+  --info: #1b65a8;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+  cursor: default;
+}
+
+.elevated {
+  box-shadow: var(--elevation);
+}
+.elevated-sm {
+  box-shadow: var(--elevation-sm);
+}
+
+.selectable,
+.selectable * {
+  user-select: text;
+  cursor: auto;
+}
+
+.drag {
+  -webkit-app-region: drag;
+}
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* In the base layer so utility classes on individual controls still win. */
+@layer base {
+  input,
+  textarea,
+  select {
+    background: transparent;
+    outline: none;
+  }
+  input[type='checkbox'] {
+    accent-color: var(--accent);
+  }
+  kbd {
+    font-family: var(--font-mono);
+  }
+}
+
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 1.5px solid var(--accent-text);
+  outline-offset: 1px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border: 3px solid transparent;
+  background-clip: content-box;
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--faint);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+/* Rendered Markdown: draft previews, summaries, and assistant answers. */
+.prose-mail {
+  line-height: 1.6;
+}
+.prose-mail > :first-child {
+  margin-top: 0;
+}
+.prose-mail > :last-child {
+  margin-bottom: 0;
+}
+.prose-mail p,
+.prose-mail ul,
+.prose-mail ol,
+.prose-mail pre,
+.prose-mail blockquote {
+  margin: 0.6em 0;
+}
+.prose-mail ul {
+  list-style: disc;
+  padding-left: 1.3em;
+}
+.prose-mail ol {
+  list-style: decimal;
+  padding-left: 1.5em;
+}
+.prose-mail a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.prose-mail code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: var(--line);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+.prose-mail pre {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.7em 0.9em;
+  overflow-x: auto;
+}
+.prose-mail pre code {
+  background: none;
+  padding: 0;
+}
+.prose-mail blockquote {
+  border-left: 2px solid var(--line);
+  padding-left: 0.9em;
+  color: var(--muted);
+}
+.prose-mail h1,
+.prose-mail h2,
+.prose-mail h3 {
+  font-weight: 650;
+  margin: 1em 0 0.4em;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.rise {
+  animation: rise 0.18s ease-out both;
+}
+
+@keyframes pulse-dot {
+  50% {
+    opacity: 0.35;
+  }
+}
+.pulse-dot {
+  animation: pulse-dot 1.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .pulse-dot {
+    animation: none;
+  }
+}

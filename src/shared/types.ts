@@ -385,6 +385,31 @@ export interface UpdateStatus {
   checkedAt: number | null
 }
 
+export type FeedbackCategory = 'bug' | 'feature' | 'general'
+
+export interface FeedbackAttachment {
+  filename: string
+  contentType: string
+  /** Base64-encoded image bytes (without any data: URI prefix). */
+  dataBase64: string
+  size: number
+}
+
+export interface FeedbackInput {
+  category: FeedbackCategory
+  title: string
+  message: string
+  accountId?: string
+  includeDiagnostics: boolean
+  attachments: FeedbackAttachment[]
+}
+
+export interface FeedbackResult {
+  delivered: 'email' | 'github'
+  recipient: string
+  url?: string
+}
+
 /** Events pushed from the main process to the renderer. */
 export interface AppEvents {
   'mail:changed': undefined
@@ -397,6 +422,7 @@ export interface AppEvents {
   'update:status': UpdateStatus
   'sync:status': SyncStatus
   'ai:delta': { requestId: string; delta: string }
+  'ui:openSettings': 'general' | 'accounts' | 'filters' | 'automation' | 'ai' | 'feedback'
   'toast': { message: string; tone: 'info' | 'error' }
 }
 
@@ -459,6 +485,8 @@ export interface ApiMap {
   'update.check': () => UpdateStatus
   'update.download': () => UpdateStatus
   'update.install': () => void
+
+  'feedback.send': (input: FeedbackInput) => FeedbackResult
 }
 
 export type ApiChannel = keyof ApiMap

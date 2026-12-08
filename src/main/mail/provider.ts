@@ -21,6 +21,13 @@ export interface IncomingMessage {
   headers: Record<string, string>
 }
 
+export interface OutgoingAttachment {
+  filename: string
+  content: Buffer
+  contentType: string
+  cid?: string
+}
+
 export interface OutgoingMail {
   messageId: string
   from: Address
@@ -32,6 +39,7 @@ export interface OutgoingMail {
   html: string
   inReplyTo: string | null
   references: string[]
+  attachments?: OutgoingAttachment[]
 }
 
 /** The local cache as seen by a provider during one sync pass. */

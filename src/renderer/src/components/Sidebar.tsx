@@ -1,4 +1,4 @@
-import { ArrowDownToLine, Check, CheckCheck, Monitor, Moon, PenLine, Plus, RefreshCw, RotateCw, Settings as SettingsIcon, SlidersHorizontal, Sparkles, Sun } from 'lucide-react'
+import { ArrowDownToLine, Check, CheckCheck, MessageSquarePlus, Monitor, Moon, PenLine, Plus, RefreshCw, RotateCw, Settings as SettingsIcon, SlidersHorizontal, Sparkles, Sun } from 'lucide-react'
 import { useState } from 'react'
 import { SYSTEM_VIEWS, type Settings } from '@shared/types'
 import { call, isMac } from '../lib/api'
@@ -248,6 +248,7 @@ export function Sidebar() {
             }
           </Menu>
           <IconButton icon={RefreshCw} label="Sync all accounts" spin={syncing} onClick={() => void call('accounts.sync')} />
+          <IconButton icon={MessageSquarePlus} label="Send feedback" onClick={() => setOverlay('settings', 'feedback')} />
           <IconButton icon={SettingsIcon} label="Settings" onClick={() => setOverlay('settings')} />
         </div>
       </div>

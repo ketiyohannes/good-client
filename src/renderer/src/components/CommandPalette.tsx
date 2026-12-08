@@ -83,6 +83,7 @@ export function CommandPalette() {
       { label: 'Filters and profiles', group: 'App', run: () => app.setOverlay('settings', 'filters') },
       { label: 'Automation rules', group: 'App', run: () => app.setOverlay('settings', 'automation') },
       { label: 'AI providers & models', group: 'App', run: () => app.setOverlay('settings', 'ai') },
+      { label: 'Send feedback', group: 'App', run: () => app.setOverlay('settings', 'feedback') },
       ...(update?.phase === 'downloaded'
         ? [{ label: `Restart to install update v${update.latestVersion}`, group: 'App', run: () => void call('update.install') }]
         : [{ label: 'Check for updates', group: 'App', run: () => void call('update.check').then((s) => app.toast(s.phase === 'available' ? `Update v${s.latestVersion} is available.` : s.phase === 'up_to_date' ? `Good Client v${s.currentVersion} is up to date.` : s.error ?? 'Checked for updates.')) }]),

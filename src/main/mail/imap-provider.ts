@@ -307,7 +307,13 @@ export class ImapProvider implements MailProvider {
       text: mail.text,
       html: mail.html,
       inReplyTo: mail.inReplyTo ?? undefined,
-      references: mail.references.length > 0 ? mail.references : undefined
+      references: mail.references.length > 0 ? mail.references : undefined,
+      attachments: mail.attachments?.map((attachment) => ({
+        filename: attachment.filename,
+        content: attachment.content,
+        contentType: attachment.contentType,
+        cid: attachment.cid
+      }))
     }
     const transport = await this.transport()
     try {

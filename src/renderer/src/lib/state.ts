@@ -39,7 +39,7 @@ export interface Toast {
 }
 
 export type Overlay = null | 'palette' | 'settings' | 'shortcuts'
-export type SettingsTab = 'general' | 'accounts' | 'filters' | 'automation' | 'ai'
+export type SettingsTab = 'general' | 'accounts' | 'filters' | 'automation' | 'ai' | 'feedback'
 
 interface AppState {
   ready: boolean
@@ -194,6 +194,7 @@ export const useApp = create<AppState>((set, get) => {
         if (get().settings.theme === 'system') applyTheme('system', dark)
       })
       onEvent('sync:status', (status) => set((state) => ({ syncing: { ...state.syncing, [status.accountId]: status.syncing } })))
+      onEvent('ui:openSettings', (tab) => set({ overlay: 'settings', settingsTab: tab }))
       onEvent('toast', (toast) => get().toast(toast.message, toast.tone))
       window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
         set({ systemDark: event.matches })

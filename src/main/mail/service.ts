@@ -5,6 +5,9 @@ import type {
   AppEvents,
   Draft,
   DraftPatch,
+  FeedbackCategory,
+  FeedbackInput,
+  FeedbackResult,
   ImapAccountInput,
   Message,
   OAuthProviderId,
@@ -21,7 +24,21 @@ import type { FilterService } from '../filters/service'
 import { DemoProvider } from './demo-provider'
 import { ImapProvider, type ImapConfig, type ImapCredentials } from './imap-provider'
 import { makeSnippet, toNewMessage } from './ingest'
-import type { IncomingMessage, MailProvider, SyncContext } from './provider'
+import type { IncomingMessage, MailProvider, OutgoingAttachment, SyncContext } from './provider'
+
+export const FEEDBACK_RECIPIENT = 'ketiyohannes@gmail.com'
+const FEEDBACK_REPO_ISSUES = 'https://github.com/ketiyohannes/good-client/issues/new'
+const MAX_FEEDBACK_IMAGES = 5
+const MAX_FEEDBACK_IMAGE_BYTES = 10 * 1024 * 1024
+const CATEGORY_LABEL: Record<FeedbackCategory, string> = {
+  bug: 'Bug',
+  feature: 'Feature',
+  general: 'Feedback'
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
 
 export interface Secrets {
   encrypt(plain: string): Uint8Array
@@ -591,5 +608,101 @@ export class MailService {
       entityUrl: null,
       entityState: null
     })
+  }
+
+  /**
+   * Sends user feedback (text + optional image attachments) directly to the maintainer's inbox
+   * using a connected real mail account, or opens a pre-filled GitHub issue if none is connected.
+   */
+  async sendFeedback(input: FeedbackInput, appVersion: string): Promise<FeedbackResult> {
+    const message = input.message.trim()
+    const title = input.title.trim()
+    if (!message) throw new Error('Write a short description before sending feedback.')
+    if (input.attachments.length > MAX_FEEDBACK_IMAGES) {
+      throw new Error(`Attach at most ${MAX_FEEDBACK_IMAGES} images.`)
+    }
+
+    const decoded: OutgoingAttachment[] = input.attachments.map((item, index) => {
+      if (!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(item.contentType)) {
+        throw new Error(`Unsupported attachment "${item.filename}". Only PNG, JPEG, WebP, and GIF images are allowed.`)
+      }
+      const content = Buffer.from(item.dataBase64, 'base64')
+      if (content.length === 0 || content.length > MAX_FEEDBACK_IMAGE_BYTES) {
+        throw new Error(`Image "${item.filename}" exceeds the 10 MB limit.`)
+      }
+      const safeName = item.filename.replace(/[^\w.-]+/g, '_') || `screenshot-${index + 1}.png`
+      return {
+        filename: safeName,
+        content,
+        contentType: item.contentType,
+        cid: `feedback-img-${index + 1}@good-client`
+      }
+    })
+
+    const tag = CATEGORY_LABEL[input.category] ?? 'Feedback'
+    const subject = `[Good Client ${tag}] ${title || message.split('\n')[0]!.slice(0, 60)}`
+    const diagnostics = input.includeDiagnostics
+      ? `Good Client v${appVersion} · ${process.platform} ${process.arch} · Node ${process.versions.node}`
+      : null
+
+    const realAccounts = this.store.listAccounts().filter((account) => account.provider !== 'demo')
+    const chosen = (input.accountId ? realAccounts.find((account) => account.id === input.accountId) : null) ?? realAccounts[0] ?? null
+
+    if (!chosen) {
+      const bodyParts = [
+        message,
+        diagnostics ? `\n\n---\n${diagnostics}` : '',
+        decoded.length > 0 ? `\n\n*(Attach ${decoded.length} screenshot${decoded.length === 1 ? '' : 's'} manually or connect an email account in Good Client to send images directly.)*` : ''
+      ]
+      const params = new URLSearchParams({
+        title: title || `[${tag}] Feedback`,
+        body: bodyParts.join('')
+      })
+      const url = `${FEEDBACK_REPO_ISSUES}?${params.toString()}`
+      await this.host.openBrowser(url)
+      return { delivered: 'github', recipient: 'ketiyohannes/good-client', url }
+    }
+
+    const textParts = [
+      `Category: ${tag}`,
+      title ? `Title: ${title}` : '',
+      '',
+      message,
+      diagnostics ? `\n---\n${diagnostics}` : '',
+      decoded.length > 0 ? `\nAttachments: ${decoded.map((a) => a.filename).join(', ')}` : ''
+    ].filter((part, idx) => idx === 2 || part !== '')
+    const text = textParts.join('\n')
+
+    const renderedBody = await marked.parse(message, { breaks: true })
+    const inlineImagesHtml =
+      decoded.length > 0
+        ? `<hr style="margin:18px 0;border:none;border-top:1px solid #ddd" /><p style="font-size:12px;color:#666"><strong>Attached screenshots (${decoded.length}):</strong></p>${decoded
+            .map(
+              (img) =>
+                `<div style="margin:10px 0"><div style="font-size:12px;color:#666;margin-bottom:4px">${escapeHtml(img.filename)}</div><img src="cid:${img.cid}" alt="${escapeHtml(img.filename)}" style="max-width:100%;border-radius:6px;border:1px solid #ddd" /></div>`
+            )
+            .join('')}`
+        : ''
+    const diagHtml = diagnostics
+      ? `<hr style="margin:18px 0;border:none;border-top:1px solid #ddd" /><p style="font-size:12px;color:#666;font-family:monospace">${escapeHtml(diagnostics)}</p>`
+      : ''
+    const html = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.55"><p style="font-size:12px;color:#666;text-transform:uppercase;letter-spacing:0.08em">Good Client · ${escapeHtml(tag)}</p>${title ? `<h2 style="margin:4px 0 12px">${escapeHtml(title)}</h2>` : ''}${renderedBody}${inlineImagesHtml}${diagHtml}</div>`
+
+    const messageId = `<${randomUUID()}@${chosen.email.split('@')[1] ?? 'localhost'}>`
+    await this.providerFor(chosen.id).send({
+      messageId,
+      from: { name: chosen.name === chosen.email ? '' : chosen.name, address: chosen.email },
+      to: FEEDBACK_RECIPIENT,
+      cc: '',
+      bcc: '',
+      subject,
+      text,
+      html,
+      inReplyTo: null,
+      references: [],
+      attachments: decoded
+    })
+
+    return { delivered: 'email', recipient: FEEDBACK_RECIPIENT }
   }
 }

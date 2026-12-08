@@ -43,7 +43,7 @@ function applyNativeTheme(theme: Settings['theme']): void {
   emit('theme:system', { dark: nativeTheme.shouldUseDarkColors })
 }
 
-function buildAppMenu(onSyncAll: () => void, onCheckUpdates: () => void): void {
+function buildAppMenu(onSyncAll: () => void, onCheckUpdates: () => void, onSendFeedback: () => void): void {
   const isMac = process.platform === 'darwin'
   const template: MenuItemConstructorOptions[] = [
     ...(isMac
@@ -107,6 +107,13 @@ function buildAppMenu(onSyncAll: () => void, onCheckUpdates: () => void): void {
         { role: 'minimize' },
         { role: 'zoom' },
         ...(isMac ? [{ type: 'separator' as const }, { role: 'front' as const }] : [{ role: 'close' as const }])
+      ]
+    },
+    {
+      role: 'help',
+      submenu: [
+        { label: 'Send Feedback…', click: () => onSendFeedback() },
+        { label: 'GitHub Releases', click: () => openExternal('https://github.com/ketiyohannes/good-client/releases') }
       ]
     }
   ]
@@ -310,7 +317,9 @@ async function main(): Promise<void> {
     'update.status': () => updater.status(),
     'update.check': () => updater.check(),
     'update.download': () => updater.download(),
-    'update.install': () => updater.install()
+    'update.install': () => updater.install(),
+
+    'feedback.send': (input) => mail.sendFeedback(input, app.getVersion())
   })
 
   const initialTheme = store.getSettings().theme
@@ -335,7 +344,8 @@ async function main(): Promise<void> {
           emit('toast', { message: `Update check failed: ${status.error}`, tone: 'error' })
         }
       })
-    }
+    },
+    () => emit('ui:openSettings', 'feedback')
   )
 
   const window = createWindow(initialTheme)

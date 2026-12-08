@@ -4,6 +4,7 @@ import { Dialog, IconButton, SectionLabel } from '../ui'
 import { AccountsTab } from './AccountsTab'
 import { AiTab } from './AiTab'
 import { AutomationTab } from './AutomationTab'
+import { FeedbackTab } from './FeedbackTab'
 import { FiltersTab } from './FiltersTab'
 import { GeneralTab } from './GeneralTab'
 
@@ -12,7 +13,8 @@ const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'accounts', label: 'Accounts' },
   { id: 'filters', label: 'Filters' },
   { id: 'automation', label: 'Automation' },
-  { id: 'ai', label: 'AI & models' }
+  { id: 'ai', label: 'AI & models' },
+  { id: 'feedback', label: 'Feedback' }
 ]
 
 export function Settings() {
@@ -45,6 +47,7 @@ export function Settings() {
           {tab === 'filters' && <FiltersTab />}
           {tab === 'automation' && <AutomationTab />}
           {tab === 'ai' && <AiTab />}
+          {tab === 'feedback' && <FeedbackTab />}
         </div>
       </div>
     </Dialog>

@@ -14,14 +14,19 @@ describe('updater helpers', () => {
     expect(compareVersions('1.0.0', '1.0.0-beta.1')).toBeGreaterThan(0)
   })
 
-  it('prefers matching arch zip before dmg on macOS', () => {
+  it('picks the right installer across macOS, Windows, and Linux', () => {
     const assets = [
-      { name: 'Good-Client-0.2.0-arm64.dmg', browser_download_url: 'https://example/arm.dmg', size: 100 },
-      { name: 'Good-Client-0.2.0-arm64.zip', browser_download_url: 'https://example/arm.zip', size: 95 },
-      { name: 'Good-Client-0.2.0-x64.zip', browser_download_url: 'https://example/x64.zip', size: 96 }
+      { name: 'Good-Client-0.3.1-mac-arm64.dmg', browser_download_url: 'https://example/arm.dmg', size: 100 },
+      { name: 'Good-Client-0.3.1-mac-arm64.zip', browser_download_url: 'https://example/arm.zip', size: 95 },
+      { name: 'Good-Client-0.3.1-mac-x64.zip', browser_download_url: 'https://example/x64.zip', size: 96 },
+      { name: 'Good-Client-0.3.1-win-x64.exe', browser_download_url: 'https://example/win.exe', size: 90 },
+      { name: 'Good-Client-0.3.1-linux-x64.AppImage', browser_download_url: 'https://example/linux.AppImage', size: 105 },
+      { name: 'Good-Client-0.3.1-linux-x64.deb', browser_download_url: 'https://example/linux.deb', size: 80 }
     ]
-    expect(pickReleaseAsset(assets, 'darwin', 'arm64')?.name).toBe('Good-Client-0.2.0-arm64.zip')
-    expect(pickReleaseAsset(assets, 'darwin', 'x64')?.name).toBe('Good-Client-0.2.0-x64.zip')
+    expect(pickReleaseAsset(assets, 'darwin', 'arm64')?.name).toBe('Good-Client-0.3.1-mac-arm64.zip')
+    expect(pickReleaseAsset(assets, 'darwin', 'x64')?.name).toBe('Good-Client-0.3.1-mac-x64.zip')
+    expect(pickReleaseAsset(assets, 'win32', 'x64')?.name).toBe('Good-Client-0.3.1-win-x64.exe')
+    expect(pickReleaseAsset(assets, 'linux', 'x64')?.name).toBe('Good-Client-0.3.1-linux-x64.AppImage')
   })
 
   it('detects packaged macOS app bundles and ignores dev Electron.app', () => {
@@ -82,6 +87,8 @@ describe('UpdaterService', () => {
       currentVersion: '0.1.0',
       isPackaged: true,
       execPath: '/Applications/Good Client.app/Contents/MacOS/Good Client',
+      platform: 'darwin',
+      arch: 'arm64',
       tempDir,
       apiBaseUrl: baseUrl,
       onStatus: (status) => phases.push(status.phase),

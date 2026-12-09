@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { accessSync, constants } from 'node:fs'
+import { accessSync, constants, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import type { AgentBackendId, AiModelInfo } from '@shared/types'
@@ -62,7 +62,8 @@ export function searchPath(): string[] {
 
 export function isExecutable(candidate: string): boolean {
   try {
-    accessSync(candidate, constants.X_OK)
+    if (!statSync(candidate).isFile()) return false
+    accessSync(candidate, process.platform === 'win32' ? constants.F_OK : constants.X_OK)
     return true
   } catch {
     return false
@@ -70,9 +71,12 @@ export function isExecutable(candidate: string): boolean {
 }
 
 export function findExecutable(name: string, extraDirs: string[] = []): string | null {
+  const extensions = process.platform === 'win32' ? ['', '.exe', '.cmd', '.bat'] : ['']
   for (const directory of [...searchPath(), ...extraDirs]) {
-    const candidate = join(directory, name)
-    if (isExecutable(candidate)) return candidate
+    for (const ext of extensions) {
+      const candidate = join(directory, `${name}${ext}`)
+      if (isExecutable(candidate)) return candidate
+    }
   }
   return null
 }

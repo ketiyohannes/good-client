@@ -2,7 +2,7 @@ import { execFile, spawn } from 'node:child_process'
 import { createWriteStream, existsSync } from 'node:fs'
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, posix } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { UpdateStatus } from '@shared/types'
@@ -76,9 +76,21 @@ export function pickReleaseAsset(
     return candidates.find(Boolean)?.asset ?? null
   }
   if (platform === 'win32') {
-    return lower.find((entry) => entry.name.endsWith('.exe'))?.asset ?? null
+    const archTag = arch === 'arm64' ? 'arm64' : 'x64'
+    return (
+      lower.find((entry) => entry.name.endsWith('.exe') && entry.name.includes(archTag))?.asset ??
+      lower.find((entry) => entry.name.endsWith('.exe'))?.asset ??
+      null
+    )
   }
-  return lower.find((entry) => entry.name.endsWith('.appimage'))?.asset ?? null
+  const archTag = arch === 'arm64' ? 'arm64' : 'x64'
+  return (
+    lower.find((entry) => entry.name.endsWith('.appimage') && entry.name.includes(archTag))?.asset ??
+    lower.find((entry) => entry.name.endsWith('.appimage'))?.asset ??
+    lower.find((entry) => entry.name.endsWith('.deb') && entry.name.includes(archTag))?.asset ??
+    lower.find((entry) => entry.name.endsWith('.deb'))?.asset ??
+    null
+  )
 }
 
 /**
@@ -87,7 +99,7 @@ export function pickReleaseAsset(
  * Returns null when running unpackaged (e.g. `pnpm dev`).
  */
 export function resolveInstalledAppBundle(execPath: string): string | null {
-  const normalized = resolve(execPath)
+  const normalized = posix.normalize(execPath.replaceAll('\\', '/'))
   const marker = '.app/Contents/MacOS/'
   const index = normalized.indexOf(marker)
   if (index === -1) return null
@@ -120,6 +132,8 @@ export interface UpdaterHost {
   currentVersion: string
   isPackaged: boolean
   execPath: string
+  platform?: NodeJS.Platform
+  arch?: string
   tempDir?: string
   repoOwner?: string
   repoName?: string
@@ -135,6 +149,8 @@ export interface UpdaterHost {
  */
 export class UpdaterService {
   private readonly bundlePath: string | null
+  private readonly platform: NodeJS.Platform
+  private readonly arch: string
   private readonly repoOwner: string
   private readonly repoName: string
   private readonly apiBaseUrl: string
@@ -147,11 +163,13 @@ export class UpdaterService {
   private state: UpdateStatus
 
   constructor(private readonly host: UpdaterHost) {
+    this.platform = host.platform ?? process.platform
+    this.arch = host.arch ?? process.arch
     this.repoOwner = host.repoOwner ?? REPO_OWNER
     this.repoName = host.repoName ?? REPO_NAME
     this.apiBaseUrl = (host.apiBaseUrl ?? 'https://api.github.com').replace(/\/+$/, '')
     this.baseTempDir = host.tempDir ?? join(tmpdir(), 'good-client-updates')
-    this.bundlePath = host.isPackaged && process.platform === 'darwin' ? resolveInstalledAppBundle(host.execPath) : null
+    this.bundlePath = host.isPackaged && this.platform === 'darwin' ? resolveInstalledAppBundle(host.execPath) : null
     this.state = {
       phase: 'idle',
       currentVersion: host.currentVersion,
@@ -216,7 +234,7 @@ export class UpdaterService {
       const release = (await response.json()) as GitHubRelease
       const latestVersion = release.tag_name.replace(/^v/i, '')
       const isNewer = compareVersions(latestVersion, this.host.currentVersion) > 0
-      const asset = pickReleaseAsset(release.assets ?? [])
+      const asset = pickReleaseAsset(release.assets ?? [], this.platform, this.arch)
 
       if (!isNewer) {
         this.latestAsset = null

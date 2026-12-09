@@ -7,17 +7,42 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v0.3.0)'
+        description: 'Release tag (e.g. v0.3.1)'
         required: true
-        default: 'v0.3.0'
+        default: 'v0.3.1'
 
 permissions:
   contents: write
 
 jobs:
-  release-macos:
-    name: Build & Release macOS
-    runs-on: macos-15
+  build:
+    name: Build (${{ matrix.os_label }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os_label: macOS
+            runs_on: macos-15
+            dist_cmd: pnpm dist:mac
+            artifact_name: dist-macos
+            files: |
+              dist/Good-Client-*-mac-*.dmg
+              dist/Good-Client-*-mac-*.zip
+          - os_label: Windows
+            runs_on: windows-latest
+            dist_cmd: pnpm dist:win
+            artifact_name: dist-windows
+            files: |
+              dist/Good-Client-*-win-*.exe
+          - os_label: Linux
+            runs_on: ubuntu-latest
+            dist_cmd: pnpm dist:linux
+            artifact_name: dist-linux
+            files: |
+              dist/Good-Client-*-linux-*.AppImage
+              dist/Good-Client-*-linux-*.deb
+
+    runs-on: ${{ matrix.runs_on }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -41,24 +66,49 @@ jobs:
           pnpm typecheck
           pnpm test
 
-      - name: Build macOS DMG & ZIP
-        run: pnpm dist
+      - name: Build installers
+        run: ${{ matrix.dist_cmd }}
 
-      - name: Publish GitHub Release
+      - name: Verify macOS code signature
+        if: runner.os == 'macOS'
+        run: |
+          codesign --verify --deep --strict --verbose=2 "dist/mac-arm64/Good Client.app"
+          codesign --verify --deep --strict --verbose=2 "dist/mac/Good Client.app"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -lh release-assets
+
+      - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" \
-              dist/Good-Client-*-arm64.dmg \
-              dist/Good-Client-*-arm64.zip \
-              --clobber
-            gh release edit "$RELEASE_TAG" --draft=false
+            gh release upload "$RELEASE_TAG" release-assets/* --clobber
+            gh release edit "$RELEASE_TAG" --notes-file .github/release-notes.md --draft=false
           else
-            gh release create "$RELEASE_TAG" \
-              dist/Good-Client-*-arm64.dmg \
-              dist/Good-Client-*-arm64.zip \
+            gh release create "$RELEASE_TAG" release-assets/* \
               --title "Good Client $RELEASE_TAG" \
               --notes-file .github/release-notes.md
           fi

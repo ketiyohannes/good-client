@@ -1,6 +1,6 @@
 {
   "name": "good-client",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "A mail client for developers: unified accounts, content-based views, agent-assisted drafts and automation.",
   "author": "Keti Yohannes <ketigeleta@gmail.com>",
   "homepage": "https://github.com/ketiyohannes/good-client",
@@ -10,7 +10,10 @@
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
-    "dist": "electron-vite build && electron-builder --mac --publish never",
+    "dist": "electron-vite build && electron-builder --publish never",
+    "dist:mac": "electron-vite build && electron-builder --mac --publish never",
+    "dist:win": "electron-vite build && electron-builder --win --publish never",
+    "dist:linux": "electron-vite build && electron-builder --linux --publish never",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",
